@@ -75,9 +75,7 @@ bash run_inference_local_test_template.sh
 
 
 ## ❤️ Acknowledgement
-Our work builds upon strong open-source foundations in generative modeling and super-resolution.  
-We especially thank the authors of [Sana](https://github.com/NVlabs/Sana), a foundational open-source text-to-image model, and [SeeSR](https://github.com/cswry/SeeSR), an influential open-source work for image super-resolution.
-
+Our work builds upon strong open-source foundations in generative modeling and super-resolution.  We especially thank the authors of [Sana](https://github.com/NVlabs/Sana), a foundational open-source text-to-image model.
 ## 📑 Citation
 ```bibtex
 @article{li2025linearsr,
