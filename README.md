@@ -10,7 +10,7 @@
 <strong>This repository provides official inference code and the official LinearSR model.</strong>
 
 <p align="center">
-  <img src="./assets/linearsr_figure1_teaser.png" width="92%">
+  <img src="./assets/teaser.png" width="92%">
   <br>
   <em>LinearSR restores fine details while keeping linear-time and linear-FLOPs scaling, unlike quadratic vanilla attention.</em>
 </p>
@@ -28,7 +28,7 @@
 
 
 <p align="center">
-  <img src="./assets/linearsr_figure2_framework.png" width="92%">
+  <img src="./assets/method.png" width="92%">
   <br>
   <em>Integrated LinearSR framework: TAG-guided SNR-MoE on a linear-attention backbone, stabilized by ESGF at the knee point.</em>
 </p>
