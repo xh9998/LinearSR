@@ -1,0 +1,91 @@
+data:
+  datasets_config: []
+  sampling_weights: null
+  load_text_feat: false
+  load_vae_feat: false
+  degradation_params:
+    max_noise_level: 350
+    scale: 4
+  type: PairedHRLRDataset
+
+model:
+  model: SanaMS_1600M_P1_D20_concat_conv
+  image_size: 1024
+  mixed_precision: bf16
+  fp32_attention: true
+  aspect_ratio_type: ASPECT_RATIO_1024
+  multi_scale: true
+  attn_type: linear
+  ffn_type: glumbconv
+  mlp_acts: [silu, silu, null]
+  mlp_ratio: 2.5
+  use_pe: false
+  qk_norm: false
+  class_dropout_prob: 0.1
+  pag_applied_layers: [8]
+  trainable_patterns:
+    - low_res_conv
+    - x_embedder
+    - class_embedder
+    - blocks
+    - final_layer
+
+vae:
+  vae_type: dc-ae
+  vae_pretrained: /mnt/shared-storage-user/lixiaohui/cache/huggingface/hub/models--mit-han-lab--dc-ae-f32c32-sana-1.0/snapshots/b4f396cb1a1ab0aec456967201317636837a1a76
+  weight_dtype: bfloat16
+  scale_factor: 0.41407
+  vae_latent_dim: 32
+  vae_downsample_rate: 32
+  sample_posterior: true
+
+text_encoder:
+  text_encoder_name: gemma-2-2b-it
+  y_norm: true
+  y_norm_scale_factor: 0.01
+  model_max_length: 300
+  chi_prompt: []
+
+scheduler:
+  train_sampling_steps: 1000
+  predict_v: true
+  noise_schedule: linear_flow
+  pred_sigma: false
+  flow_shift: 3.0
+  weighting_scheme: logit_normal
+  logit_mean: 0.0
+  logit_std: 1.0
+  timestep_range: [0.875, 1.0]
+  vis_sampler: flow_dpm-solver
+
+train:
+  num_workers: 4
+  seed: 1
+  train_batch_size: 10
+  num_epochs: 15
+  gradient_accumulation_steps: 1
+  grad_checkpointing: true
+  gradient_clip: 0.1
+  optimizer:
+    betas: [0.9, 0.999, 0.9999]
+    eps: [1.0e-30, 1.0e-16]
+    lr: 0.00001
+    type: AdamW
+    weight_decay: 0.0
+  lr_schedule: constant
+  lr_schedule_args:
+    num_warmup_steps: 0
+  local_save_vis: false
+  visualize: false
+  eval_sampling_steps: 10000
+  log_interval: 20
+  save_model_epochs: 1
+  save_model_steps: 10000
+  work_dir: output/debug
+  online_metric: false
+  eval_metric_step: 100
+  online_metric_dir: metric_helper
+
+report_to: none
+tracker_project_name: linearsr
+name: linearsr_moe4

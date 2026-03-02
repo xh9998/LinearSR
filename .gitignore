@@ -1,0 +1,6 @@
+.vscode
+
+ckpt/
+scripts/
+
+*.pth
