@@ -20,7 +20,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from ...apps.trainer.run_config import Scheduler
+try:
+    from ...apps.trainer.run_config import Scheduler
+except Exception:
+    class Scheduler:  # fallback for inference-only package
+        PROGRESS = 1.0
 from ...models.nn.ops import IdentityLayer, ResidualBlock
 from ...models.utils import build_kwargs_from_config
 

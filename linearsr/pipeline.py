@@ -26,7 +26,7 @@ from diffusion.model.builder import (
     vae_decode,
 )
 from diffusion.model.utils import get_weight_dtype, prepare_prompt_ar
-from diffusion.utils.config_lxh import LinearSRConfig_v1, model_init_config_linearsr_v1
+from diffusion.utils.config import LinearSRConfig, model_init_config_linearsr
 
 
 def guidance_type_select(default_guidance_type: str, pag_scale: float, attn_type: str) -> str:
@@ -58,7 +58,7 @@ def _default_logger() -> logging.Logger:
 
 
 @dataclass
-class LinearSRInferenceConfig(LinearSRConfig_v1):
+class LinearSRInferenceConfig(LinearSRConfig):
     """Configuration wrapper used by pyrallis."""
 
     config: Optional[str] = "configs/linearsr_moe4.yaml"
@@ -177,7 +177,7 @@ class LinearSRPipeline(nn.Module):
         return tokenizer, text_encoder
 
     def build_expert_model(self, config):
-        model_kwargs = model_init_config_linearsr_v1(config, latent_size=self.latent_size)
+        model_kwargs = model_init_config_linearsr(config, latent_size=self.latent_size)
         model = build_model(
             config.model.model,
             use_fp32_attention=config.model.get("fp32_attention", False)

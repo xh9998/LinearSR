@@ -23,17 +23,22 @@ class BaseConfig:
 @dataclass
 class DataConfig(BaseConfig):
     data_dir: List[Optional[str]] = field(default_factory=list)
-    caption_proportion: Dict[str, int] = field(default_factory=lambda: {"prompt": 1})
-    external_caption_suffixes: List[str] = field(default_factory=list)
-    external_clipscore_suffixes: List[str] = field(default_factory=list)
-    clip_thr_temperature: float = 1.0
-    clip_thr: float = 0.0
-    sort_dataset: bool = False
+    tar_data_dir: str = ""
+    small_data_dir: str = ""
+    small_meta_file: str = ""
+    large_data_dir: str = ""
+    large_meta_file: str = ""
+    sampling_weights: Optional[List[float]] = None
+    max_total_len: Optional[int] = None
+    sysdata_dir: str = ""
+    sysdata_meta_file: str = ""
+    bigdata_dir: str = ""
+    bigdata_meta_file: str = ""
+    datasets_config: List[Dict[str, str]] = field(default_factory=list)
+    degradation_params: Dict[str, Any] = field(default_factory=dict)
     load_text_feat: bool = False
     load_vae_feat: bool = False
-    transform: str = "default_train"
-    type: str = "SanaWebDatasetMS"
-    image_size: int = 512
+    type: str = "EfficientTarDataset"
     hq_only: bool = False
     valid_num: int = 0
     data: Any = None
@@ -43,6 +48,8 @@ class DataConfig(BaseConfig):
 @dataclass
 class ModelConfig(BaseConfig):
     model: str = "SanaMS_600M_P1_D28"
+    use_extra_flash_attn: bool = False
+    extra_flash_attn_layers: int = 0
     image_size: int = 512
     mixed_precision: str = "fp16"  # ['fp16', 'fp32', 'bf16']
     fp32_attention: bool = True
@@ -72,7 +79,10 @@ class ModelConfig(BaseConfig):
     cfg_scale: int = 4
     guidance_type: str = "classifier-free"
     pag_applied_layers: List[int] = field(default_factory=lambda: [14])
+    trainable_patterns: List[str] = field(default_factory=lambda: [])
+    frozen_patterns: List[str] = field(default_factory=lambda: [])
     extra: Any = None
+    low_res_channels: int = 32
 
 
 @dataclass
@@ -111,6 +121,7 @@ class SchedulerConfig(BaseConfig):
     weighting_scheme: Optional[str] = "logit_normal"
     logit_mean: float = 0.0
     logit_std: float = 1.0
+    timestep_range: Optional[List[float]] = None
     extra: Any = None
 
 
@@ -148,21 +159,22 @@ class TrainingConfig(BaseConfig):
     save_model_steps: int = 1000000
     visualize: bool = False
     null_embed_root: str = "output/pretrained_models/"
-    valid_prompt_embed_root: str = "output/tmp_embed/"
-    validation_prompts: List[str] = field(
-        default_factory=lambda: [
-            "dog",
-            "portrait photo of a girl, photograph, highly detailed face, depth of field",
-            "Self-portrait oil painting, a beautiful cyborg with golden hair, 8k",
-            "Astronaut in a jungle, cold color palette, muted colors, detailed, 8k",
-            "A photo of beautiful mountain with realistic sunset and blue lake, highly detailed, masterpiece",
-        ]
-    )
+    # valid_prompt_embed_root: str = "output/tmp_embed/"
+    # validation_prompts: List[str] = field(
+    #     default_factory=lambda: [
+    #         "dog",
+    #         "portrait photo of a girl, photograph, highly detailed face, depth of field",
+    #         "Self-portrait oil painting, a beautiful cyborg with golden hair, 8k",
+    #         "Astronaut in a jungle, cold color palette, muted colors, detailed, 8k",
+    #         "A photo of beautiful mountain with realistic sunset and blue lake, highly detailed, masterpiece",
+    #     ]
+    # )
     local_save_vis: bool = False
     deterministic_validation: bool = True
     online_metric: bool = False
     eval_metric_step: int = 5000
     online_metric_dir: str = "metric_helper"
+    ckpt_dir: str = ""
     work_dir: str = "/cache/exps/"
     skip_step: int = 0
     loss_type: str = "huber"
@@ -173,6 +185,8 @@ class TrainingConfig(BaseConfig):
     ema_decay: float = 0.95
     debug_nan: bool = False
     extra: Any = None
+    wandb_offline: bool = False
+    offline_mode: bool = False
 
 
 @dataclass
@@ -190,7 +204,7 @@ class ControlNetConfig(BaseConfig):
 
 
 @dataclass
-class SanaConfig(BaseConfig):
+class LinearSRConfig(BaseConfig):
     data: DataConfig
     model: ModelConfig
     vae: AEConfig
@@ -209,7 +223,7 @@ class SanaConfig(BaseConfig):
     loss_report_name: str = "loss"
 
 
-def model_init_config(config: SanaConfig, latent_size: int = 32):
+def model_init_config(config: LinearSRConfig, latent_size: int = 32):
 
     pred_sigma = getattr(config.scheduler, "pred_sigma", True)
     learn_sigma = getattr(config.scheduler, "learn_sigma", True) and pred_sigma
@@ -233,4 +247,25 @@ def model_init_config(config: SanaConfig, latent_size: int = 32):
         "pred_sigma": pred_sigma,
         "learn_sigma": learn_sigma,
         "cross_norm": config.model.cross_norm,
+        "low_res_channels": config.vae.vae_latent_dim,
+        "use_extra_flash_attn": config.model.use_extra_flash_attn,
+        "extra_flash_attn_layers": config.model.extra_flash_attn_layers,
     }
+
+
+def model_init_config_linearsr(config: LinearSRConfig, latent_size: int = 32):
+    return model_init_config(config=config, latent_size=latent_size)
+
+
+# Backward compatibility aliases (legacy `_v1` names).
+BaseConfig_v1 = BaseConfig
+DataConfig_v1 = DataConfig
+ModelConfig_v1 = ModelConfig
+AEConfig_v1 = AEConfig
+TextEncoderConfig_v1 = TextEncoderConfig
+SchedulerConfig_v1 = SchedulerConfig
+TrainingConfig_v1 = TrainingConfig
+ControlNetConfig_v1 = ControlNetConfig
+LinearSRConfig_v1 = LinearSRConfig
+model_init_config_v1 = model_init_config
+model_init_config_linearsr_v1 = model_init_config_linearsr

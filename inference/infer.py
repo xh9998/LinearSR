@@ -6,7 +6,11 @@ from __future__ import annotations
 
 import argparse
 import glob
+import io
+import os
 import time
+import warnings
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
 from pathlib import Path
 from typing import List, Sequence
@@ -21,6 +25,18 @@ import sys
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+# Silence known third-party warnings before importing pipeline dependencies.
+warnings.filterwarnings(
+    "ignore",
+    category=FutureWarning,
+    message=r"`torch\.library\.impl_abstract` was renamed to `torch\.library\.register_fake`.*",
+)
+warnings.filterwarnings(
+    "ignore",
+    category=UserWarning,
+    message=r"On January 1, 2023, MMCV will release v2\.0\.0.*",
+)
 
 
 ram_transforms = transforms.Compose(
@@ -57,12 +73,22 @@ class TagModelManager:
             self.ram_condition = None
 
         print(f"[TAG] 加载 RAM 模型: {self.ram_weights}")
-        model = ram(
-            pretrained=self.ram_weights,
-            pretrained_condition=self.ram_condition,
-            image_size=384,
-            vit="swin_l",
-        )
+        tag_verbose = os.environ.get("LINEARSR_TAG_VERBOSE", "0") == "1"
+        if tag_verbose:
+            model = ram(
+                pretrained=self.ram_weights,
+                pretrained_condition=self.ram_condition,
+                image_size=384,
+                vit="swin_l",
+            )
+        else:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                model = ram(
+                    pretrained=self.ram_weights,
+                    pretrained_condition=self.ram_condition,
+                    image_size=384,
+                    vit="swin_l",
+                )
         model.eval().to(self.device)
         for p in model.parameters():
             p.requires_grad = False

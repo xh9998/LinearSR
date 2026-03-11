@@ -305,12 +305,10 @@ class SanaMS_concat_conv(Sana):
         timestep = timestep.to(self.dtype)
         y = y.to(self.dtype)
         
-        # 使用卷积层处理低分辨率图像
-        low_res_features = self.low_res_conv(low_res)  # 输出shape: [B, 60, H/8, W/8]
-        
-        # 拼接原始输入和低分辨率特征
+        low_res_features = self.low_res_conv(low_res)  # shape: [B, 60, H/8, W/8]
+
         # print(f"**********x: {x.shape}, low_res_features: {low_res_features.shape}")
-        x = torch.cat([x, low_res_features], dim=1)  # 现在是4+60通道
+        x = torch.cat([x, low_res_features], dim=1)  # now 4+60 channels
         
         self.h, self.w = x.shape[-2] // self.patch_size, x.shape[-1] // self.patch_size
         if self.use_pe:
@@ -424,25 +422,23 @@ class SanaMS_concat_conv(Sana):
         nn.init.zeros_(self.class_embedder.weight)
 
     def load_state_dict(self, state_dict, strict=True):
-        """处理预训练权重加载，特别是PatchEmbedMS的权重"""
-        # 获取x_embedder的proj权重
+        """Handle pretrained weight loading for PatchEmbedMS."""
         if 'x_embedder.proj.weight' in state_dict:
             old_weight = state_dict['x_embedder.proj.weight']
             new_weight = self.x_embedder.proj.weight.data
             
-            # 只有当新旧权重大小不匹配时才进行通道复制
+            # Copy channels only when source/target shapes differ.
             if old_weight.shape != new_weight.shape:
-                # 将预训练权重复制到原始通道
+                # Copy pretrained weights to original channels.
                 new_weight[:, :self.x_embedder.in_chans, :, :] = old_weight
                 
-                # 将新增通道的权重设置为0
+                # Zero-init extra channels.
                 new_weight[:, self.x_embedder.in_chans:, :, :].zero_()
                 
-                # 更新权重字典
+                # Update checkpoint tensor.
                 state_dict['x_embedder.proj.weight'] = new_weight
             
-        # 调用父类的load_state_dict
-        return super().load_state_dict(state_dict, strict=False)  # 使用非严格模式
+        return super().load_state_dict(state_dict, strict=False)  # non-strict load
 
 
 #################################################################################
@@ -482,14 +478,14 @@ class PatchEmbedMS(nn.Module):
     def __init__(
         self,
         patch_size=16,
-        in_chans=4,  # 原始输入通道数
+        in_chans=4,  # original input channels
         embed_dim=768,
         kernel_size=None,
         padding=0,
         norm_layer=None,
         flatten=True,
         bias=True,
-        low_res_channels=60,  # 新增参数
+        low_res_channels=60,  # extra low-resolution channels
     ):
         super().__init__()
         self.in_chans = in_chans
@@ -501,9 +497,9 @@ class PatchEmbedMS(nn.Module):
         if not padding and kernel_size % 2 > 0:
             padding = get_same_padding(kernel_size)
 
-        # 使用传入的low_res_channels参数
+        # Build projection using configurable low-resolution channels.
         self.proj = nn.Conv2d(
-            in_chans + low_res_channels,  # 动态计算输入通道数
+            in_chans + low_res_channels,  # dynamic input channels
             embed_dim,
             kernel_size=kernel_size,
             stride=patch_size,

@@ -4,7 +4,7 @@
 <h3>ICLR 2026</h3>
 
 [![arXiv](https://img.shields.io/badge/arXiv-2510.08771-b31b1b.svg)](https://arxiv.org/abs/2510.08771)
-[![Github](https://img.shields.io/badge/Github-LinearSR-blue)](https://github.com/xh9998/LinearSR.git)
+[![GitHub](https://img.shields.io/badge/GitHub-LinearSR-blue)](https://github.com/xh9998/LinearSR.git)
 [![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-yellow)](https://huggingface.co/huihui9998/LinearSR/tree/main)
 
 <strong>This repository provides official inference code and the official LinearSR model.</strong>
@@ -72,7 +72,6 @@ OUTPUT_DIR=/path/to/output \
 LOCAL_FILES_ONLY=true \
 bash run_inference_local_test_template.sh
 ```
-
 
 ## ❤️ Acknowledgement
 Our work builds upon strong open-source foundations in generative modeling and super-resolution.  We especially thank the authors of [Sana](https://github.com/NVlabs/Sana), a foundational open-source text-to-image model.
